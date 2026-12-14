@@ -1,0 +1,13 @@
+[project]
+name = "part-02-fine-tuning"
+version = "0.1.0"
+description = "Chat Template 이해, 배치 합성 데이터 생성 & 로컬 환경 mlx-lm LoRA 실습"
+requires-python = ">=3.11"
+dependencies = [
+    "jinja2>=3.1.0",
+    "langchain-openai>=0.3.0",
+    "mlx-lm>=0.22.0",
+    "pydantic>=2.10.0",
+    "python-dotenv>=1.0.1",
+    "transformers>=4.46.0",
+]

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="380" viewBox="0 0 1200 380"
+     role="img" aria-labelledby="title desc">
+  <title id="title">데이터셋 생성 및 검증 파이프라인</title>
+  <desc id="desc">policies.yaml의 16개 정책과 3줄 고정 답변을 바탕으로 generate_dataset.py가 고객 문의를 생성하고 필터링해 train.jsonl과 valid.jsonl로 9:1 분할한 뒤, check_template.py로 Qwen2.5 ChatML 특수 토큰과 약 180토큰 길이를 검증하는 흐름도입니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="378" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Left: Project identity and core value -->
+  <g id="title-block">
+    <text x="52" y="76" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" letter-spacing="0.8" fill="#58A6FF">FINE-TUNING DATASET</text>
+    <text x="52" y="142" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="46" font-weight="700" fill="#F0F6FC">데이터셋 생성 및 검증</text>
+    <text x="52" y="196" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#C9D1D9">정책 시트와 LLM으로 학습 데이터를 만들고</text>
+    <text x="52" y="230" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#C9D1D9">Chat Template 형식을 검증합니다.</text>
+
+    <g id="tech-pills" transform="translate(52 286)">
+      <rect x="0" y="0" width="108" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="54" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#58A6FF">Qwen2.5</text>
+
+      <rect x="120" y="0" width="96" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="168" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="500" fill="#C9D1D9">ChatML</text>
+
+      <rect x="228" y="0" width="88" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="272" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#D29922">JSONL</text>
+
+      <rect x="328" y="0" width="108" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="382" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#3FB950">LiteLLM</text>
+    </g>
+  </g>
+
+  <line x1="564" y1="38" x2="564" y2="342" stroke="#21262D" stroke-width="1.5"/>
+
+  <!-- Right: Hybrid dataset generation and Chat Template verification pipeline -->
+  <g id="project-proof">
+    <!-- Stage 1: Policy sheet -->
+    <rect x="592" y="34" width="560" height="64" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="616" cy="56" r="5" fill="#58A6FF"/>
+    <text x="632" y="62" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">policies.yaml</text>
+    <text x="1132" y="62" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#79C0FF">16개 정책</text>
+    <text x="632" y="86" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">3줄 표준 답변 고정</text>
+
+    <!-- Connector 1 -> 2 -->
+    <line x1="872" y1="98" x2="872" y2="110" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="866,108 878,108 872,116" fill="#58A6FF"/>
+
+    <!-- Stage 2: Dataset generator -->
+    <rect x="592" y="116" width="560" height="64" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="616" cy="138" r="5" fill="#D29922"/>
+    <text x="632" y="144" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">generate_dataset.py</text>
+    <text x="1132" y="144" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#D29922">9:1 split</text>
+    <text x="632" y="168" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">LLM 고객 문의 생성 · 품질 필터</text>
+
+    <!-- Connectors 2 -> 3 (train / valid split) -->
+    <line x1="728" y1="180" x2="728" y2="192" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="722,190 734,190 728,198" fill="#58A6FF"/>
+
+    <line x1="1016" y1="180" x2="1016" y2="192" stroke="#8B949E" stroke-width="2"/>
+    <polygon points="1010,190 1022,190 1016,198" fill="#8B949E"/>
+
+    <!-- Stage 3 Left: train.jsonl -->
+    <rect x="592" y="198" width="272" height="64" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <circle cx="614" cy="220" r="5" fill="#58A6FF"/>
+    <text x="628" y="226" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#58A6FF">train.jsonl</text>
+    <text x="846" y="226" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#79C0FF">90%</text>
+    <text x="628" y="250" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">학습용 JSONL</text>
+
+    <!-- Stage 3 Right: valid.jsonl -->
+    <rect x="880" y="198" width="272" height="64" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="902" cy="220" r="5" fill="#8B949E"/>
+    <text x="916" y="226" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#C9D1D9">valid.jsonl</text>
+    <text x="1134" y="226" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#8B949E">10%</text>
+    <text x="916" y="250" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#8B949E">검증용 JSONL</text>
+
+    <!-- Connector 3 (train.jsonl) -> 4 -->
+    <line x1="728" y1="262" x2="728" y2="274" stroke="#3FB950" stroke-width="2"/>
+    <polygon points="722,272 734,272 728,280" fill="#3FB950"/>
+
+    <!-- Stage 4: Template verification -->
+    <rect x="592" y="280" width="560" height="64" rx="12" fill="#132030" stroke="#3FB950" stroke-width="1.5"/>
+    <circle cx="616" cy="302" r="5" fill="#3FB950"/>
+    <text x="632" y="308" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#3FB950">check_template.py</text>
+    <text x="1132" y="308" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">~180 tok</text>
+    <text x="632" y="332" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">Qwen2.5 ChatML 특수 토큰 검증</text>
+  </g>
+</svg>
