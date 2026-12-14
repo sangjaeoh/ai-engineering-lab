@@ -8,18 +8,18 @@
 
 ## 목차
 
-### Part 1. LLM 기초 ([part-01-basics](./part-01-basics))
+### Part 1. [LLM 기초](./part-01-basics)
 
-- [Step 01. LiteLLM Proxy로 여러 모델 호출하기](./part-01-basics/step-01-llm-gateway/README.md): OpenAI 호환 인터페이스로 클라우드·로컬 모델 호출, 자동 폴백, Pydantic 구조화 출력 실습
-- [Step 02. 실무자용 LLM 핵심 개념 가이드](./part-01-basics/step-02-llm-concepts/README.md): 토큰화, 생성 파라미터, 양자화, LoRA, 아키텍처 선택 기준 정리
+- [Step 01. LLM 개념 가이드](./part-01-basics/step-01-llm-concepts/README.md): 토큰화, 생성 파라미터, 양자화, LoRA, 아키텍처 선택 기준 정리
+- [Step 02. LiteLLM Proxy로 여러 모델 호출하기](./part-01-basics/step-02-llm-gateway/README.md): OpenAI 호환 인터페이스로 클라우드·로컬 모델 호출, 자동 폴백, Pydantic 구조화 출력 실습
 
 ## 사전 준비
 
 실습을 진행하려면 아래 도구와 루트 환경 설정 파일이 필요합니다.
 
 - **Docker**: Docker Desktop 또는 Docker Compose v2
-- **Ollama**: 로컬 LLM 실행용 ([ollama.com](https://ollama.com/))
-- **Python 3.11 이상 및 uv**: 패키지·가상환경 관리 ([docs.astral.sh/uv](https://docs.astral.sh/uv/))
+- **Ollama**: 로컬 LLM 실행용
+- **Python 3.11 이상 및 uv**: 패키지·가상환경 관리
 
 프로젝트 루트에서 예제 파일을 복사해 `.env` 파일을 만듭니다.
 

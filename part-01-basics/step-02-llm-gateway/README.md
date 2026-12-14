@@ -48,7 +48,7 @@ docker compose -f infra/docker-compose.yml --env-file .env --profile gateway up 
 # 예제 실행
 cd part-01-basics
 uv sync
-uv run python step-01-llm-gateway/llm_gateway.py
+uv run python step-02-llm-gateway/llm_gateway.py
 ```
 
 > [!TIP]
