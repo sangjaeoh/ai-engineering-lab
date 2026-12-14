@@ -1,0 +1,33 @@
+# 모노마켓 CS 상담 모델 LoRA 학습 설정
+# 실행 위치: part-02-fine-tuning/
+#   uv run mlx_lm lora --config step-02-mlx-lora/lora_config.yaml
+
+model: "mlx-community/Qwen2.5-3B-Instruct-4bit"  # 베이스 모델
+train: true                                      # false면 평가만 실행
+fine_tune_type: "lora"                           # lora, dora, full 중 선택
+
+# 데이터 및 어댑터 경로
+data: "data"                                     # train.jsonl, valid.jsonl 폴더
+adapter_path: "step-02-mlx-lora/adapters"        # 학습된 LoRA 어댑터 저장 위치
+
+# 학습 하이퍼파라미터
+mask_prompt: true                                # 답변 구간만 손실 계산
+num_layers: 16                                   # 어댑터를 붙일 상위 레이어 수 (-1이면 전체)
+batch_size: 1                                    # 스텝당 학습 샘플 수
+max_seq_length: 512                              # 샘플당 최대 토큰 길이
+iters: 150                                       # 총 학습 스텝 수 (train 98건 기준 약 1.53 에폭)
+learning_rate: 8.0e-5                            # 학습률
+
+# LoRA 어댑터 구조
+lora_parameters:
+  rank: 8                                        # 어댑터 행렬 차원
+  dropout: 0.05                                  # 과적합 완화용 드롭아웃 비율
+  scale: 20.0                                    # 어댑터 출력 반영 배율
+
+# 로그, 검증, 저장 설정
+steps_per_report: 10                             # 학습 손실 출력 주기
+steps_per_eval: 25                               # 검증 손실 평가 주기
+val_batches: -1                                  # 검증 배치 수 (-1이면 전체 검증)
+save_every: 50                                   # 체크포인트 저장 주기
+grad_checkpoint: true                            # 메모리 절약용 그래디언트 체크포인팅
+seed: 42                                         # 재현용 난수 시드
