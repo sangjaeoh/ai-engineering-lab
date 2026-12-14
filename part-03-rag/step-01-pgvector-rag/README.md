@@ -112,4 +112,4 @@ uv run python step-01-pgvector-rag/ask_rag.py
 
 ---
 
-샘플 검색 2위와 질문 1 상위에 기획전 문서 `11_promo_winter_homecafe.md`가 먼저 올라오는 것처럼, 기본 벡터 검색만으로는 키워드가 겹치는 다른 카테고리 문서가 섞입니다. 다음 단계인 [Part 3 Step 02](../step-02-filter-rerank/notes.md)에서 메타데이터 필터링과 CrossEncoder 리랭킹으로 이 한계를 해결합니다.
+샘플 검색 2위와 질문 1 상위에 기획전 문서 `11_promo_winter_homecafe.md`가 먼저 올라오는 것처럼, 기본 벡터 검색만으로는 키워드가 겹치는 다른 카테고리 문서가 섞입니다. 다음 단계인 [Part 3 Step 02](../step-02-filter-rerank/README.md)에서 메타데이터 필터링과 CrossEncoder 리랭킹으로 이 한계를 해결합니다.

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="464" viewBox="0 0 1200 464"
+     role="img" aria-labelledby="title desc">
+  <title id="title">rerank_rag.py 기본 벡터 검색과 2단계 리랭킹 파이프라인 비교</title>
+  <desc id="desc">rerank_rag.py가 TEST_CASES 5건에 대해 실행하는 두 경로를 비교합니다. Before 경로는 filter=None으로 similarity_search(k=4)를 호출해 바로 format_context와 ask_grounded로 답변을 생성합니다. After 경로는 retrieve_and_rerank에서 category 필터와 multilingual-e5-small로 후보 15건을 조회한 뒤 BAAI/bge-reranker-v2-m3 CrossEncoder로 상위 4건을 재정렬해 ask_grounded에 전달합니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="462" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="48" y="52" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="24" font-weight="700" fill="#F0F6FC">rerank_rag.py 비교 파이프라인</text>
+  <text x="1152" y="51" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#8B949E">TEST_CASES (5 queries)</text>
+
+  <!-- Track 1: BEFORE (Baseline Top-4) -->
+  <g id="before-track">
+    <rect x="48" y="78" width="1104" height="148" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+
+    <rect x="68" y="96" width="102" height="30" rx="6" fill="#21262D" stroke="#6E7681" stroke-width="1"/>
+    <text x="119" y="117" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700" fill="#C9D1D9">BEFORE</text>
+    <text x="186" y="118" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">기본 벡터 검색</text>
+    <text x="1132" y="118" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#8B949E">filter=None, k=4</text>
+
+    <!-- Before Step 1 -->
+    <rect x="68" y="140" width="330" height="68" rx="12" fill="#0D1117" stroke="#30363D" stroke-width="1.2"/>
+    <text x="88" y="169" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="19" font-weight="700" fill="#F0F6FC">similarity_search(k=4)</text>
+    <text x="88" y="196" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">전체 청크 대상 상위 4건 조회</text>
+
+    <!-- Arrow B1 -> B2 -->
+    <line x1="398" y1="174" x2="424" y2="174" stroke="#8B949E" stroke-width="2"/>
+    <polygon points="422,168 422,180 432,174" fill="#8B949E"/>
+
+    <!-- Before Step 2 -->
+    <rect x="434" y="140" width="330" height="68" rx="12" fill="#0D1117" stroke="#30363D" stroke-width="1.2"/>
+    <text x="454" y="169" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="19" font-weight="700" fill="#F0F6FC">format_context(docs)</text>
+    <text x="454" y="196" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">[문서 | 출처] 컨텍스트 조합</text>
+
+    <!-- Arrow B2 -> B3 -->
+    <line x1="764" y1="174" x2="790" y2="174" stroke="#8B949E" stroke-width="2"/>
+    <polygon points="788,168 788,180 798,174" fill="#8B949E"/>
+
+    <!-- Before Step 3 -->
+    <rect x="800" y="140" width="332" height="68" rx="12" fill="#0D1117" stroke="#30363D" stroke-width="1.2"/>
+    <text x="820" y="169" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="19" font-weight="700" fill="#F0F6FC">ask_grounded(chain)</text>
+    <text x="820" y="196" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">PROMPT | make_llm() 응답</text>
+  </g>
+
+  <!-- Track 2: AFTER (Filter + 2-Stage Rerank) -->
+  <g id="after-track">
+    <rect x="48" y="244" width="1104" height="196" rx="14" fill="#111923" stroke="#3FB950" stroke-width="1.5"/>
+
+    <rect x="68" y="262" width="102" height="30" rx="6" fill="#132F21" stroke="#3FB950" stroke-width="1"/>
+    <text x="119" y="283" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700" fill="#3FB950">AFTER</text>
+    <text x="186" y="284" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">사전 필터링 + CrossEncoder 리랭킹</text>
+    <text x="1132" y="284" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#79C0FF">retrieve_and_rerank (k=15 -&gt; top_k=4)</text>
+
+    <!-- After Step 1 -->
+    <rect x="68" y="306" width="244" height="114" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <text x="88" y="336" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#58A6FF">STEP 01</text>
+    <text x="88" y="369" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#F0F6FC">카테고리 필터</text>
+    <text x="88" y="401" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#79C0FF">filter=cat_filter</text>
+
+    <!-- Arrow A1 -> A2 -->
+    <line x1="312" y1="363" x2="332" y2="363" stroke="#D29922" stroke-width="2"/>
+    <polygon points="330,357 330,369 340,363" fill="#D29922"/>
+
+    <!-- After Step 2 -->
+    <rect x="342" y="306" width="244" height="114" rx="12" fill="#161B22" stroke="#D29922" stroke-width="1.5"/>
+    <text x="362" y="336" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#D29922">STEP 02</text>
+    <text x="362" y="369" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#F0F6FC">Bi-Encoder 검색</text>
+    <text x="362" y="401" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#D29922">e5-small (k=15)</text>
+
+    <!-- Arrow A2 -> A3 -->
+    <line x1="586" y1="363" x2="606" y2="363" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="604,357 604,369 614,363" fill="#58A6FF"/>
+
+    <!-- After Step 3 -->
+    <rect x="616" y="306" width="244" height="114" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <text x="636" y="336" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#58A6FF">STEP 03</text>
+    <text x="636" y="369" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#F0F6FC">CrossEncoder 정렬</text>
+    <text x="636" y="401" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#79C0FF">bge-v2-m3 Top-4</text>
+
+    <!-- Arrow A3 -> A4 -->
+    <line x1="860" y1="363" x2="880" y2="363" stroke="#3FB950" stroke-width="2"/>
+    <polygon points="878,357 878,369 888,363" fill="#3FB950"/>
+
+    <!-- After Step 4 -->
+    <rect x="890" y="306" width="242" height="114" rx="12" fill="#132030" stroke="#3FB950" stroke-width="1.5"/>
+    <text x="910" y="336" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#3FB950">STEP 04</text>
+    <text x="910" y="369" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#F0F6FC">근거 기반 생성</text>
+    <text x="910" y="401" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#3FB950">ask_grounded()</text>
+  </g>
+</svg>
