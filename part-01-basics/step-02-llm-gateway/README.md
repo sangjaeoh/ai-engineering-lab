@@ -25,11 +25,17 @@
 }
 ```
 
+## LiteLLM이란
+
+LiteLLM은 OpenAI, Gemini, Anthropic, Ollama 등 여러 LLM 제공사의 API를 OpenAI 호환 형식 하나로 통일해 주는 오픈소스 도구입니다. 제공사마다 다른 SDK나 요청 규격을 따로 붙이지 않아도 같은 방식으로 모델을 호출할 수 있습니다.
+
+사용 방식은 코드에서 직접 불러 쓰는 Python SDK와 별도 HTTP 서버로 띄우는 LiteLLM Proxy 두 가지입니다. 이 실습에서는 Proxy를 씁니다. 게이트웨이를 앞단에 두면 모델 교체, 장애 폴백, API 키·비용 관리를 앱 코드를 고치지 않고 한곳에서 처리할 수 있습니다.
+
 ## 동작 구조
 
-- 코드는 로컬 프록시 주소(`http://127.0.0.1:4000/v1`) 하나만 바라봅니다. 어떤 모델을 쓰고 실패 시 어디로 넘길지는 [litellm_config.yaml](../../infra/litellm_config.yaml)에서 관리합니다.
-- 클라우드 모델과 로컬 모델을 모두 OpenAI 호환 인터페이스로 호출하기 때문에 제공사마다 SDK를 따로 붙이지 않아도 됩니다.
-- 응답은 Pydantic 스키마로 받아 문자열을 파싱하지 않고 바로 객체 필드로 꺼내 씁니다.
+- [llm_gateway.py](./llm_gateway.py)는 LangChain의 `ChatOpenAI` 클라이언트로 로컬 프록시(`http://127.0.0.1:4000/v1`)에 `smart`와 `local` 별칭을 호출합니다.
+- 실제 대상 모델(`gemini/gemini-2.5-flash`, `ollama/qwen2.5:3b`)과 `smart` 실패 시 `local`로 넘기는 폴백 규칙은 [litellm_config.yaml](../../infra/litellm_config.yaml)에서 관리합니다.
+- 응답은 Pydantic 스키마(`ConceptCard`)로 받아 문자열을 파싱하지 않고 바로 객체 필드로 꺼내 씁니다.
 
 ## 실행 방법
 
