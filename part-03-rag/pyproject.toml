@@ -1,0 +1,19 @@
+[project]
+name = "part-03-rag"
+version = "0.1.0"
+description = "PostgreSQL pgvector 기반 RAG 파이프라인 실습"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain",
+    "langchain-openai",
+    "langchain-postgres",
+    "langchain-huggingface",
+    "langchain-text-splitters",
+    "psycopg[binary]",
+    "sentence-transformers",
+    "python-dotenv",
+    "arize-phoenix-otel",
+    "arize-phoenix-client",
+    "openinference-instrumentation-langchain",
+    "pydantic",
+]
