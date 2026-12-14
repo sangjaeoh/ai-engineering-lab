@@ -1,0 +1,36 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python / uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# LLM disk cache
+.llm_cache/
+
+# Docker / DB data directories
+pgdata/
+graphdb_data/
+neo4j_data/
+
+# OS / Notebooks
+.DS_Store
+.ipynb_checkpoints/
+
+# Fine-tuning artifacts (LoRA adapters & fused models)
+adapters/
+fused_model/
+
+# Curriculum docs
+CURRICULUM.md
