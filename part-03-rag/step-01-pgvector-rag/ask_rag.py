@@ -20,13 +20,7 @@ API_KEY = os.getenv("LITELLM_MASTER_KEY", "sk-local-dev-key")
 EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 TABLE_NAME = "monomarket_wiki_chunks"
 LLM_MODEL = "smart"
-
-# 문서 내 질문 2건, 문서 외 질문 1건
-QUESTIONS = [
-    "프레시테이블의 출고 마감 시간과 신선식품 단순변심 반품 규정은 어떻게 되나요?",
-    "2026 겨울 홈카페 기획전의 공식 쿠폰 할인 혜택과 노르딕리빙 무료 반품 우대 내용은 무엇인가요?",
-    "모노마켓 오프라인 플래그십 스토어의 강남점 주소와 주차 요금은 얼마인가요?",
-]
+TOP_K = 4
 
 PROMPT = ChatPromptTemplate.from_messages([
     (
@@ -39,18 +33,31 @@ PROMPT = ChatPromptTemplate.from_messages([
     ("human", "[근거 문서]\n{context}\n\n[질문]\n{question}"),
 ])
 
+# 테스트 질문 5건
+TEST_CASES = [
+    "일반 회원도 단순변심 왕복배송비 6,000원을 면제받을 수 있는 기획전 무료 반품 우대 조건과 운영 기간은 무엇인가요?",
+    "노르딕리빙과 한빛테크의 출고 물류센터 위치와 B2B 기업 단체 주문 최소 수량은 각각 어떻게 되나요?",
+    "쿠팡·네이버·11번가 등 타사 오픈마켓 주문 건의 환불 가능 여부와 제주·도서산간 단순변심 반품 왕복배송비, 고객센터 운영시간은?",
+    "한빛 에어독 65W GaN 멀티충전기(HT-65G)의 판매가·포트 사양과 초기 불량 보증·반품 규정은 어떻게 되나요?",
+    "모노플러스 유료 멤버십의 월 이용요금과 적립률, 그리고 무료 반품 쿠폰이 제외되는 반품 불가 예외 2종은 무엇인가요?",
+]
 
-# 벡터 저장소 연결
-def make_store() -> PGVectorStore:
-    engine_url = POSTGRES_URL.replace("postgresql://", "postgresql+psycopg://", 1)
-    embeddings = HuggingFaceEmbeddings(
+
+# 문서와 질문 접두사를 구분한 e5 임베딩 모델 초기화
+def make_embeddings() -> HuggingFaceEmbeddings:
+    return HuggingFaceEmbeddings(
         model_name=EMBEDDING_MODEL,
         encode_kwargs={"prompt": "passage: ", "normalize_embeddings": True},
         query_encode_kwargs={"prompt": "query: ", "normalize_embeddings": True},
     )
+
+
+# 벡터 저장소 연결
+def make_store() -> PGVectorStore:
+    engine_url = POSTGRES_URL.replace("postgresql://", "postgresql+psycopg://", 1)
     return PGVectorStore.create_sync(
         engine=PGEngine.from_connection_string(engine_url),
-        embedding_service=embeddings,
+        embedding_service=make_embeddings(),
         table_name=TABLE_NAME,
         metadata_columns=["source", "category"],
     )
@@ -80,18 +87,46 @@ def ask_grounded(chain: Runnable, question: str, docs: list[Document]) -> str:
     return chain.invoke({"context": format_context(docs), "question": question}).content.strip()
 
 
+# 벡터 유사도 검색
+def retrieve(store: PGVectorStore, query: str, k: int = TOP_K) -> list[Document]:
+    return store.similarity_search(query, k=k)
+
+
+# 검색과 답변 생성을 묶은 기본 RAG 실행
+def run_rag(
+    store: PGVectorStore, chain: Runnable, query: str
+) -> tuple[list[Document], str]:
+    docs = retrieve(store, query)
+    answer = ask_grounded(chain, query, docs)
+    return docs, answer
+
+
+# 질문별 검색 결과와 답변 출력
+def print_result(
+    idx: int,
+    total: int,
+    query: str,
+    docs: list[Document],
+    answer: str,
+) -> None:
+    print(f"\n[질문 {idx}/{total}]")
+    print(f"Q: {query}")
+    if not docs:
+        print("  검색된 문서 없음")
+    for rank, doc in enumerate(docs, 1):
+        print(f"  {rank}. {doc.metadata['source']} ({doc.metadata['category']})")
+    print("답변:")
+    for line in answer.splitlines():
+        print(f"  {line}")
+
+
 def main() -> None:
     store = make_store()
     chain = PROMPT | make_llm()
 
-    for idx, query in enumerate(QUESTIONS, 1):
-        docs = store.similarity_search(query, k=4)
-        sources = list(dict.fromkeys(doc.metadata["source"] for doc in docs))
-        answer = ask_grounded(chain, query, docs)
-
-        print(f"\n[질문 {idx}] {query}")
-        print(f"검색 출처: {', '.join(sources)}")
-        print(f"답변:\n{answer}")
+    for idx, query in enumerate(TEST_CASES, 1):
+        docs, answer = run_rag(store, chain, query)
+        print_result(idx, len(TEST_CASES), query, docs, answer)
 
 
 if __name__ == "__main__":

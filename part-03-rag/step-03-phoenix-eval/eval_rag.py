@@ -34,7 +34,9 @@ PHOENIX_PROJECT = os.getenv("PHOENIX_PROJECT_NAME", "monomarket-ai-lab")
 EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 TABLE_NAME = "monomarket_wiki_chunks"
 LLM_MODEL = "smart"
+TOP_K = 4
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
+CANDIDATE_K = 15
 
 PROMPT = ChatPromptTemplate.from_messages([
     (
@@ -47,7 +49,7 @@ PROMPT = ChatPromptTemplate.from_messages([
     ("human", "[근거 문서]\n{context}\n\n[질문]\n{question}"),
 ])
 
-# 카테고리 사전 필터 4건과 필터 없는 대조군 1건
+# 카테고리 필터 4건과 필터 없는 대조군 1건
 TEST_CASES = [
     (
         {"category": "promo"},
@@ -72,17 +74,21 @@ TEST_CASES = [
 ]
 
 
-# 벡터 저장소 연결
-def make_store() -> PGVectorStore:
-    engine_url = POSTGRES_URL.replace("postgresql://", "postgresql+psycopg://", 1)
-    embeddings = HuggingFaceEmbeddings(
+# 문서와 질문 접두사를 구분한 e5 임베딩 모델 초기화
+def make_embeddings() -> HuggingFaceEmbeddings:
+    return HuggingFaceEmbeddings(
         model_name=EMBEDDING_MODEL,
         encode_kwargs={"prompt": "passage: ", "normalize_embeddings": True},
         query_encode_kwargs={"prompt": "query: ", "normalize_embeddings": True},
     )
+
+
+# 벡터 저장소 연결
+def make_store() -> PGVectorStore:
+    engine_url = POSTGRES_URL.replace("postgresql://", "postgresql+psycopg://", 1)
     return PGVectorStore.create_sync(
         engine=PGEngine.from_connection_string(engine_url),
-        embedding_service=embeddings,
+        embedding_service=make_embeddings(),
         table_name=TABLE_NAME,
         metadata_columns=["source", "category"],
     )
@@ -112,6 +118,29 @@ def ask_grounded(chain: Runnable, question: str, docs: list[Document]) -> str:
     return chain.invoke({"context": format_context(docs), "question": question}).content.strip()
 
 
+# 메타데이터 필터를 적용한 벡터 검색
+def retrieve(
+    store: PGVectorStore,
+    query: str,
+    k: int = TOP_K,
+    cat_filter: dict | None = None,
+) -> list[Document]:
+    return store.similarity_search(query, k=k, filter=cat_filter)
+
+
+# CrossEncoder로 후보 청크 재채점
+def rerank(
+    reranker: CrossEncoder,
+    query: str,
+    candidates: list[Document],
+    top_k: int = TOP_K,
+) -> list[tuple[Document, float]]:
+    ranked = reranker.rank(
+        query, [doc.page_content for doc in candidates], top_k=top_k
+    )
+    return [(candidates[item["corpus_id"]], float(item["score"])) for item in ranked]
+
+
 # Phoenix 트레이서 등록과 LangChain 자동 계측
 def setup_phoenix() -> tuple[TracerProvider, OITracer]:
     endpoint = f"{PHOENIX_URL.rstrip('/').removesuffix('/v1/traces')}/v1/traces"
@@ -137,21 +166,21 @@ def to_trace_doc(doc: Document, score: float | None = None) -> TraceDocument:
     return item
 
 
-# 메타데이터 사전 필터링과 CrossEncoder 리랭킹 스팬 기록
+# 검색과 리랭킹 단계에 OpenInference 스팬 기록
 def retrieve_and_rerank(
-    tracer: OITracer,
     store: PGVectorStore,
     reranker: CrossEncoder,
     query: str,
+    tracer: OITracer,
     cat_filter: dict | None = None,
-    k: int = 15,
-    top_k: int = 4,
+    k: int = CANDIDATE_K,
+    top_k: int = TOP_K,
 ) -> list[tuple[Document, float]]:
     with tracer.start_as_current_span(
         "vector_search", openinference_span_kind="retriever"
     ) as span:
         span.set_input(query)
-        candidates = store.similarity_search(query, k=k, filter=cat_filter)
+        candidates = retrieve(store, query, k=k, cat_filter=cat_filter)
         candidate_docs = [to_trace_doc(doc) for doc in candidates]
         span.set_attributes(get_retriever_attributes(documents=candidate_docs))
         span.set_status(StatusCode.OK)
@@ -170,13 +199,7 @@ def retrieve_and_rerank(
                 input_documents=candidate_docs,
             )
         )
-        ranked = reranker.rank(
-            query, [doc.page_content for doc in candidates], top_k=top_k
-        )
-        results = [
-            (candidates[item["corpus_id"]], float(item["score"]))
-            for item in ranked
-        ]
+        results = rerank(reranker, query, candidates, top_k=top_k)
         span.set_attributes(
             get_reranker_attributes(
                 output_documents=[
@@ -189,13 +212,13 @@ def retrieve_and_rerank(
     return results
 
 
-# 요청 단위 루트 스팬으로 검색과 생성 흐름 기록
-def run_traced_rag(
-    tracer: OITracer,
+# 요청 단위 루트 스팬으로 RAG 흐름 기록
+def run_rag(
     store: PGVectorStore,
-    reranker: CrossEncoder,
     chain: Runnable,
     query: str,
+    reranker: CrossEncoder,
+    tracer: OITracer,
     cat_filter: dict | None = None,
 ) -> tuple[list[tuple[Document, float]], str]:
     metadata = {"category_filter": (cat_filter or {}).get("category") or "none"}
@@ -207,7 +230,7 @@ def run_traced_rag(
     ):
         span.set_input(query)
         reranked = retrieve_and_rerank(
-            tracer, store, reranker, query, cat_filter=cat_filter
+            store, reranker, query, tracer, cat_filter=cat_filter
         )
         answer = ask_grounded(chain, query, [doc for doc, _ in reranked])
         span.set_output(answer)
@@ -219,10 +242,10 @@ def run_traced_rag(
 def print_result(
     idx: int,
     total: int,
-    cat_filter: dict | None,
     query: str,
     reranked: list[tuple[Document, float]],
     answer: str,
+    cat_filter: dict | None = None,
 ) -> None:
     filter_label = (cat_filter or {}).get("category") or "없음"
     print(f"\n[질문 {idx}/{total}] 필터: {filter_label}")
@@ -247,10 +270,10 @@ def main() -> None:
         reranker = CrossEncoder(RERANKER_MODEL)
 
         for idx, (cat_filter, query) in enumerate(TEST_CASES, 1):
-            reranked, answer = run_traced_rag(
-                tracer, store, reranker, chain, query, cat_filter=cat_filter
+            reranked, answer = run_rag(
+                store, chain, query, reranker, tracer, cat_filter=cat_filter
             )
-            print_result(idx, len(TEST_CASES), cat_filter, query, reranked, answer)
+            print_result(idx, len(TEST_CASES), query, reranked, answer, cat_filter=cat_filter)
     finally:
         LangChainInstrumentor().uninstrument()
         tp.shutdown()

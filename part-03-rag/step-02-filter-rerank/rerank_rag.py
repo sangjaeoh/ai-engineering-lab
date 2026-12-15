@@ -21,7 +21,9 @@ API_KEY = os.getenv("LITELLM_MASTER_KEY", "sk-local-dev-key")
 EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 TABLE_NAME = "monomarket_wiki_chunks"
 LLM_MODEL = "smart"
+TOP_K = 4
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
+CANDIDATE_K = 15
 
 PROMPT = ChatPromptTemplate.from_messages([
     (
@@ -34,7 +36,7 @@ PROMPT = ChatPromptTemplate.from_messages([
     ("human", "[근거 문서]\n{context}\n\n[질문]\n{question}"),
 ])
 
-# 카테고리 사전 필터 4건과 필터 없는 대조군 1건
+# 카테고리 필터 4건과 필터 없는 대조군 1건
 TEST_CASES = [
     (
         {"category": "promo"},
@@ -59,17 +61,21 @@ TEST_CASES = [
 ]
 
 
-# 벡터 저장소 연결
-def make_store() -> PGVectorStore:
-    engine_url = POSTGRES_URL.replace("postgresql://", "postgresql+psycopg://", 1)
-    embeddings = HuggingFaceEmbeddings(
+# 문서와 질문 접두사를 구분한 e5 임베딩 모델 초기화
+def make_embeddings() -> HuggingFaceEmbeddings:
+    return HuggingFaceEmbeddings(
         model_name=EMBEDDING_MODEL,
         encode_kwargs={"prompt": "passage: ", "normalize_embeddings": True},
         query_encode_kwargs={"prompt": "query: ", "normalize_embeddings": True},
     )
+
+
+# 벡터 저장소 연결
+def make_store() -> PGVectorStore:
+    engine_url = POSTGRES_URL.replace("postgresql://", "postgresql+psycopg://", 1)
     return PGVectorStore.create_sync(
         engine=PGEngine.from_connection_string(engine_url),
-        embedding_service=embeddings,
+        embedding_service=make_embeddings(),
         table_name=TABLE_NAME,
         metadata_columns=["source", "category"],
     )
@@ -99,45 +105,79 @@ def ask_grounded(chain: Runnable, question: str, docs: list[Document]) -> str:
     return chain.invoke({"context": format_context(docs), "question": question}).content.strip()
 
 
-# 메타데이터 사전 필터링과 CrossEncoder 2단계 리랭킹
-def retrieve_and_rerank(
+# 메타데이터 필터를 적용한 벡터 검색
+def retrieve(
     store: PGVectorStore,
+    query: str,
+    k: int = TOP_K,
+    cat_filter: dict | None = None,
+) -> list[Document]:
+    return store.similarity_search(query, k=k, filter=cat_filter)
+
+
+# CrossEncoder로 후보 청크 재채점
+def rerank(
     reranker: CrossEncoder,
     query: str,
-    cat_filter: dict | None = None,
-    k: int = 15,
-    top_k: int = 4,
+    candidates: list[Document],
+    top_k: int = TOP_K,
 ) -> list[tuple[Document, float]]:
-    # 1단계: pgvector에서 메타데이터 필터를 적용해 후보 청크 확보
-    candidates = store.similarity_search(query, k=k, filter=cat_filter)
-    if not candidates:
-        return []
-
-    # 2단계: CrossEncoder로 질문과 문서의 관련도를 재채점해 상위 청크 선별
     ranked = reranker.rank(
         query, [doc.page_content for doc in candidates], top_k=top_k
     )
     return [(candidates[item["corpus_id"]], float(item["score"])) for item in ranked]
 
 
-# 검색 청크와 생성 답변 출력
-def print_stage(
-    title: str, items: list[tuple[Document, float | None]], answer: str
+# 1차 필터링 검색 후 2차 리랭킹
+def retrieve_and_rerank(
+    store: PGVectorStore,
+    reranker: CrossEncoder,
+    query: str,
+    cat_filter: dict | None = None,
+    k: int = CANDIDATE_K,
+    top_k: int = TOP_K,
+) -> list[tuple[Document, float]]:
+    candidates = retrieve(store, query, k=k, cat_filter=cat_filter)
+    if not candidates:
+        return []
+    return rerank(reranker, query, candidates, top_k=top_k)
+
+
+# 필터링과 리랭킹을 적용한 RAG 실행
+def run_rag(
+    store: PGVectorStore,
+    chain: Runnable,
+    query: str,
+    reranker: CrossEncoder,
+    cat_filter: dict | None = None,
+) -> tuple[list[tuple[Document, float]], str]:
+    reranked = retrieve_and_rerank(store, reranker, query, cat_filter=cat_filter)
+    answer = ask_grounded(chain, query, [doc for doc, _ in reranked])
+    return reranked, answer
+
+
+# 질문별 검색 결과와 답변 출력
+def print_result(
+    idx: int,
+    total: int,
+    query: str,
+    reranked: list[tuple[Document, float]],
+    answer: str,
+    cat_filter: dict | None = None,
 ) -> None:
-    print(f"\n[{title}]")
-    for rank, (doc, score) in enumerate(items, 1):
-        score_str = "-" if score is None else f"{score:.4f}"
-        snippet = " ".join(doc.page_content.split())
-        if len(snippet) > 65:
-            snippet = snippet[:65] + "..."
+    filter_label = (cat_filter or {}).get("category") or "없음"
+    print(f"\n[질문 {idx}/{total}] 필터: {filter_label}")
+    print(f"Q: {query}")
+    if not reranked:
+        print("  검색된 문서 없음")
+    for rank, (doc, score) in enumerate(reranked, 1):
         print(
             f"  {rank}. {doc.metadata['source']} ({doc.metadata['category']}) "
-            f"| 점수: {score_str}"
+            f"| 점수: {score:.4f}"
         )
-        print(f"     {snippet}")
-    print("  답변:")
+    print("답변:")
     for line in answer.splitlines():
-        print(f"    {line}")
+        print(f"  {line}")
 
 
 def main() -> None:
@@ -146,25 +186,10 @@ def main() -> None:
     reranker = CrossEncoder(RERANKER_MODEL)
 
     for idx, (cat_filter, query) in enumerate(TEST_CASES, 1):
-        base_docs = store.similarity_search(query, k=4)
-        base_answer = ask_grounded(chain, query, base_docs)
-
-        reranked = retrieve_and_rerank(
-            store, reranker, query, cat_filter=cat_filter, k=15, top_k=4
+        reranked, answer = run_rag(
+            store, chain, query, reranker, cat_filter=cat_filter
         )
-        reranked_docs = [doc for doc, _ in reranked]
-        reranked_answer = ask_grounded(chain, query, reranked_docs)
-
-        filter_label = cat_filter["category"] if cat_filter else "없음 (전체 검색)"
-        print(f"\n[질문 {idx}/{len(TEST_CASES)}] 필터: {filter_label}")
-        print(f"Q: {query}")
-
-        print_stage(
-            "Before | 기본 벡터 Top-4", [(doc, None) for doc in base_docs], base_answer
-        )
-        print_stage(
-            "After  | 필터 + CrossEncoder 리랭킹 Top-4", reranked, reranked_answer
-        )
+        print_result(idx, len(TEST_CASES), query, reranked, answer, cat_filter=cat_filter)
 
 
 if __name__ == "__main__":
