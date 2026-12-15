@@ -1,0 +1,18 @@
+[project]
+name = "part-04-ontology"
+version = "0.1.0"
+description = "Neo4j 기반 온톨로지 기초와 GraphRAG 실습"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain-core",
+    "langchain-huggingface",
+    "langchain-neo4j",
+    "langchain-openai",
+    "langchain-postgres",
+    "neo4j>=5.27.0",
+    "neo4j-graphrag",
+    "psycopg[binary]",
+    "python-dotenv>=1.0.1",
+    "pyyaml>=6.0.2",
+    "sentence-transformers",
+]

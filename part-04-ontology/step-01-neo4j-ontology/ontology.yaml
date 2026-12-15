@@ -1,0 +1,101 @@
+# 모노마켓 도메인 온톨로지 설계도
+
+classes:
+  - Category
+  - PolicyRule
+  - SupportTeam
+  - Seller
+  - LogisticsCenter
+  - Product
+  - Promotion
+
+relations:
+  SUBCLASS_OF: {source: Category, target: Category}
+  APPLIES_TO: {source: PolicyRule, target: Category}
+  OVERRIDES: {source: PolicyRule, target: PolicyRule}
+  ROUTES_TO: {source: PolicyRule, target: SupportTeam}
+  IN_CATEGORY: {source: Product, target: Category}
+  SOLD_BY: {source: Product, target: Seller}
+  SHIPS_FROM: {source: Seller, target: LogisticsCenter}
+  PAIRS_WITH: {source: Product, target: Product}
+  INCLUDES: {source: Promotion, target: Product}
+  GRANTS: {source: Promotion, target: PolicyRule}
+  TARGETS: {source: PolicyRule, target: Product}
+
+nodes:
+  Category:
+    - {id: cat_all, name: 전체상품}
+    - {id: cat_general, name: 일반상품}
+    - {id: cat_kitchen, name: 주방가전}
+    - {id: cat_electronics, name: 전자기기}
+    - {id: cat_charger, name: 충전기}
+    - {id: cat_audio, name: 무선오디오}
+    - {id: cat_fresh, name: 신선식품}
+    - {id: cat_coffee, name: 원두·콜드브루}
+
+  PolicyRule:
+    - id: rule_shipping_standard
+      kind: shipping
+      name: 일반 출고 마감
+      cutoff_hour: 14
+      summary: 평일 오후 2시 이전 결제 당일 출고, 제주·도서산간 추가 배송비 3,000원
+    - id: rule_shipping_coldchain
+      kind: shipping
+      name: 신선식품 콜드체인 출고
+      cutoff_hour: 12
+      summary: 평일 낮 12시 이전 결제 아이스팩 보냉 당일 출고, 제주·도서산간 추가 배송비 3,000원
+    - id: rule_return_standard
+      kind: return
+      name: 일반 단순변심 반품
+      summary: 수령 후 7일 이내 미개봉 시 반품 가능, 왕복배송비 6,000원
+    - id: rule_return_elec_seal
+      kind: return
+      name: 전자기기 밀봉 개봉 반품 불가
+      summary: 밀봉 씰 개봉 시 단순변심 반품 불가, 미개봉만 7일 이내 왕복 6,000원
+    - id: rule_return_fresh_block
+      kind: return
+      name: 신선식품 단순변심 반품 불가
+      summary: 단순변심 반품 불가, 모노플러스 무료 반품 쿠폰 제외
+    - id: rule_defect_free
+      kind: defect
+      name: 파손·불량·오배송 무료 처리
+      summary: 배송비 무료 교환 또는 환불
+    - id: rule_b2b_bulk
+      kind: b2b
+      name: 법인 단체 주문 협의
+      summary: 입점사 최소 수량 이상 주문 시 세금계산서 발행과 지정일 납품 협의
+
+  SupportTeam:
+    - id: team_refund
+      name: 무료 교환·환불 전담 상담원
+      required_info: 수령 상품 사진 2장, 주문번호
+    - id: team_b2b
+      name: 기업 전담 상담원
+      required_info: 희망 상품, 수량, 희망 일정
+
+edges:
+  # 카테고리 분류 계층
+  - {type: SUBCLASS_OF, source: cat_general, target: cat_all}
+  - {type: SUBCLASS_OF, source: cat_kitchen, target: cat_general}
+  - {type: SUBCLASS_OF, source: cat_electronics, target: cat_general}
+  - {type: SUBCLASS_OF, source: cat_charger, target: cat_electronics}
+  - {type: SUBCLASS_OF, source: cat_audio, target: cat_electronics}
+  - {type: SUBCLASS_OF, source: cat_fresh, target: cat_all}
+  - {type: SUBCLASS_OF, source: cat_coffee, target: cat_fresh}
+
+  # 카테고리 수준 상시 정책
+  - {type: APPLIES_TO, source: rule_shipping_standard, target: cat_all}
+  - {type: APPLIES_TO, source: rule_return_standard, target: cat_all}
+  - {type: APPLIES_TO, source: rule_defect_free, target: cat_all}
+  - {type: APPLIES_TO, source: rule_return_elec_seal, target: cat_electronics}
+  - {type: APPLIES_TO, source: rule_shipping_coldchain, target: cat_fresh}
+  - {type: APPLIES_TO, source: rule_return_fresh_block, target: cat_fresh}
+
+  # 카테고리 예외의 상위 규칙 덮어쓰기
+  - {type: OVERRIDES, source: rule_shipping_coldchain, target: rule_shipping_standard}
+  - {type: OVERRIDES, source: rule_return_elec_seal, target: rule_return_standard}
+  - {type: OVERRIDES, source: rule_return_fresh_block, target: rule_return_standard}
+
+  # 전담 상담팀 이관 경로
+  - {type: ROUTES_TO, source: rule_defect_free, target: team_refund}
+  - {type: ROUTES_TO, source: rule_b2b_bulk, target: team_b2b}

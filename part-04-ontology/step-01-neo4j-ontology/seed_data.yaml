@@ -1,0 +1,99 @@
+# 모노마켓 지식 그래프 인스턴스 데이터
+
+nodes:
+  LogisticsCenter:
+    - {id: wh_yongin, name: 용인 통합 물류센터, location: 경기 용인, cold_chain: false}
+    - {id: wh_incheon, name: 인천 물류센터, location: 인천, cold_chain: false}
+    - {id: wh_icheon, name: 이천 콜드체인 센터, location: 경기 이천, cold_chain: true}
+
+  Seller:
+    - id: seller_nordic
+      name: 노르딕리빙
+      b2b_min_qty: 100
+    - id: seller_hanbit
+      name: 한빛테크
+      b2b_min_qty: 50
+      warranty_days: 30
+    - id: seller_fresh
+      name: 프레시테이블
+
+  Product:
+    - id: MK-200
+      name: 모노 무선 온도조절 전기포트
+      price: 69000
+      source: 07_product_mono_kettle.md
+    - id: HT-65G
+      name: 한빛 에어독 65W GaN 멀티충전기
+      price: 48000
+      source: 08_product_air_dock.md
+    - id: HT-QB3
+      name: 한빛 콰이어트버즈 ANC 무선 이어버드
+      price: 129000
+      source: 09_product_quiet_buds.md
+    - id: FT-CB12
+      name: 프레시테이블 아티산 원두·콜드브루 세트
+      price: 34000
+      source: 10_product_artisan_blend.md
+
+  Promotion:
+    - id: promo_winter_homecafe
+      name: 2026 겨울 홈카페 기획전
+      period: 2026-12-01 ~ 2026-12-31
+      benefit: 참여 상품 2종 동시 구매 시 10% 공식 쿠폰 할인
+    - id: promo_desk_b2b
+      name: 모노 데스크셋업 및 기업 단체구매 프로그램
+      period: 상시 운영
+      benefit: 한빛테크 2종 동시 구매 5,000원 패키지 쿠폰 및 법인 대량 주문 지원
+
+  # 한시 기획전에 속한 우대 규칙
+  PolicyRule:
+    - id: rule_promo_winter_free_return
+      kind: return
+      name: 겨울 홈카페 기획전 무료 반품 우대
+      summary: 기획전 기간 일반 회원 단순변심 왕복배송비 6,000원 1회 면제
+
+edges:
+  # 입점사별 출고 물류센터
+  - {type: SHIPS_FROM, source: seller_nordic, target: wh_yongin}
+  - {type: SHIPS_FROM, source: seller_hanbit, target: wh_incheon}
+  - {type: SHIPS_FROM, source: seller_fresh, target: wh_icheon}
+
+  # 상품별 판매 입점사와 최하위 카테고리
+  - {type: SOLD_BY, source: MK-200, target: seller_nordic}
+  - {type: SOLD_BY, source: HT-65G, target: seller_hanbit}
+  - {type: SOLD_BY, source: HT-QB3, target: seller_hanbit}
+  - {type: SOLD_BY, source: FT-CB12, target: seller_fresh}
+
+  - {type: IN_CATEGORY, source: MK-200, target: cat_kitchen}
+  - {type: IN_CATEGORY, source: HT-65G, target: cat_charger}
+  - {type: IN_CATEGORY, source: HT-QB3, target: cat_audio}
+  - {type: IN_CATEGORY, source: FT-CB12, target: cat_coffee}
+
+  # 추천 번들과 호환 조합
+  - type: PAIRS_WITH
+    source: MK-200
+    target: FT-CB12
+    props: {note: 드립 홈카페 번들 조합}
+  - type: PAIRS_WITH
+    source: HT-65G
+    target: HT-QB3
+    props: {note: 65W 고속 충전 호환}
+
+  # 기획전 참여 상품과 우대 규칙
+  - {type: INCLUDES, source: promo_winter_homecafe, target: MK-200}
+  - {type: INCLUDES, source: promo_winter_homecafe, target: FT-CB12}
+  - {type: INCLUDES, source: promo_desk_b2b, target: HT-65G}
+  - {type: INCLUDES, source: promo_desk_b2b, target: HT-QB3}
+  - type: INCLUDES
+    source: promo_desk_b2b
+    target: MK-200
+    props: {note: 기업 선물용}
+
+  - {type: GRANTS, source: promo_winter_homecafe, target: rule_promo_winter_free_return}
+  - {type: TARGETS, source: rule_promo_winter_free_return, target: MK-200}
+  - {type: OVERRIDES, source: rule_promo_winter_free_return, target: rule_return_standard}
+
+  - {type: GRANTS, source: promo_desk_b2b, target: rule_b2b_bulk}
+  - {type: TARGETS, source: rule_b2b_bulk, target: HT-65G}
+  - {type: TARGETS, source: rule_b2b_bulk, target: HT-QB3}
+  - {type: TARGETS, source: rule_b2b_bulk, target: MK-200}
