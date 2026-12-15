@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="496" viewBox="0 0 1200 496"
+     role="img" aria-labelledby="title desc">
+  <title id="title">LLM과 RAG 파이프라인 모니터링 계측 구조</title>
+  <desc id="desc">eval_rag.py가 질문 1건을 실행할 때 수집하는 LLM과 RAG 모니터링 계측 구조를 보여줍니다. 루트 스팬 rag_query(CHAIN)가 using_metadata로 category_filter를 전파하며, 내부에 수동 계측 스팬 vector_search(RETRIEVER)와 cross_encoder_rerank(RERANKER), 그리고 LangChainInstrumentor 자동 계측 스팬(Prompt, ChatOpenAI)을 순서대로 기록한 뒤 OTLP HTTP로 로컬 Phoenix 수집기에 전송하고 종료 시 uninstrument와 shutdown으로 정리합니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="494" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="48" y="52" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="24" font-weight="700" fill="#F0F6FC">RAG 파이프라인 모니터링 계측 구조</text>
+  <text x="1152" y="51" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#8B949E">OTLP HTTP -&gt; Phoenix (127.0.0.1:6006)</text>
+
+  <!-- Root span container -->
+  <g id="root-span">
+    <rect x="48" y="76" width="1104" height="320" rx="14" fill="#111923" stroke="#58A6FF" stroke-width="1.5"/>
+
+    <!-- Root span header bar -->
+    <rect x="68" y="96" width="84" height="30" rx="6" fill="#172A45" stroke="#58A6FF" stroke-width="1"/>
+    <text x="110" y="116" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700" fill="#79C0FF">CHAIN</text>
+    <text x="166" y="118" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="21" font-weight="700" fill="#F0F6FC">rag_query</text>
+    <text x="298" y="117" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#79C0FF">using_metadata(category_filter)</text>
+    <text x="1132" y="117" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">input / output / OK</text>
+
+    <!-- Stage 1: vector_search -->
+    <g id="span-retriever">
+      <rect x="68" y="146" width="328" height="230" rx="12" fill="#161B22" stroke="#D29922" stroke-width="1.5"/>
+      <rect x="88" y="166" width="112" height="28" rx="6" fill="#2A2010" stroke="#D29922" stroke-width="1"/>
+      <text x="144" y="185" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700" fill="#E3B341">RETRIEVER</text>
+      <text x="376" y="185" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#8B949E">수동 계측</text>
+
+      <text x="88" y="228" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="21" font-weight="700" fill="#F0F6FC">vector_search</text>
+      <text x="88" y="264" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#C9D1D9">input: query</text>
+      <text x="88" y="294" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#C9D1D9">k=15, filter=cat_filter</text>
+      <text x="88" y="324" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">후보 id, 본문, 메타데이터 기록</text>
+      <text x="88" y="358" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">StatusCode.OK</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="396" y1="261" x2="424" y2="261" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="422,255 422,267 434,261" fill="#58A6FF"/>
+
+    <!-- Stage 2: cross_encoder_rerank -->
+    <g id="span-reranker">
+      <rect x="436" y="146" width="328" height="230" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+      <rect x="456" y="166" width="112" height="28" rx="6" fill="#172A45" stroke="#58A6FF" stroke-width="1"/>
+      <text x="512" y="185" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700" fill="#79C0FF">RERANKER</text>
+      <text x="744" y="185" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#8B949E">수동 계측</text>
+
+      <text x="456" y="228" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">cross_encoder_rerank</text>
+      <text x="456" y="264" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#C9D1D9">bge-reranker-v2-m3</text>
+      <text x="456" y="294" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">실행 전: input_documents 15</text>
+      <text x="456" y="324" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">실행 후: output top 4 + 점수</text>
+      <text x="456" y="358" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">StatusCode.OK</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <line x1="764" y1="261" x2="792" y2="261" stroke="#3FB950" stroke-width="2"/>
+    <polygon points="790,255 790,267 802,261" fill="#3FB950"/>
+
+    <!-- Stage 3: Auto-instrumented LangChain -->
+    <g id="span-llm">
+      <rect x="804" y="146" width="328" height="230" rx="12" fill="#132030" stroke="#3FB950" stroke-width="1.5"/>
+      <rect x="824" y="166" width="112" height="28" rx="6" fill="#132F21" stroke="#3FB950" stroke-width="1"/>
+      <text x="880" y="185" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700" fill="#3FB950">AUTO LLM</text>
+      <text x="1112" y="185" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#8B949E">자동 계측</text>
+
+      <text x="824" y="228" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#3FB950">LangChainInstrumentor</text>
+      <text x="824" y="264" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#C9D1D9">PROMPT | ChatOpenAI</text>
+      <text x="824" y="294" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">프롬프트, 모델 응답 자동 캡처</text>
+      <text x="824" y="324" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">토큰 사용량, 지연시간, 에러</text>
+      <text x="824" y="358" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">자동 OK / ERROR</text>
+    </g>
+  </g>
+
+  <!-- Bottom lifecycle strip -->
+  <g id="lifecycle-bar">
+    <rect x="48" y="416" width="1104" height="54" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <text x="72" y="449" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#79C0FF">setup_phoenix()</text>
+    <text x="248" y="449" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">OTLP 등록과 자동 계측</text>
+    <text x="466" y="449" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#8B949E">-&gt;</text>
+    <text x="506" y="449" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#F0F6FC">TEST_CASES (5)</text>
+    <text x="684" y="449" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#8B949E">-&gt;</text>
+    <text x="1128" y="449" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">finally: uninstrument() + shutdown()</text>
+  </g>
+</svg>
